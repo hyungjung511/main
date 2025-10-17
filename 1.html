@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경품 추첨 시스템</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f5f5f5;
+            border: none;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-bottom: -3px;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 40px;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 재고 관리 스타일 */
+        .prize-form {
+            background: #f9f9f9;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .prize-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .prize-item {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .prize-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .prize-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .prize-item p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .prize-item .stock {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #764ba2;
+            margin: 10px 0;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+        }
+
+        /* 추첨 카드 스타일 */
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .card {
+            width: 100%;
+            aspect-ratio: 3/4;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 2em;
+        }
+
+        .card-back {
+            background: white;
+            border: 3px solid #667eea;
+            transform: rotateY(180deg);
+            padding: 15px;
+            text-align: center;
+            flex-direction: column;
+        }
+
+        .card-back .prize-name {
+            color: #667eea;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .card-back .prize-prob {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        .draw-controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .draw-controls .btn {
+            margin: 0 10px;
+            font-size: 1.1em;
+            padding: 15px 40px;
+        }
+
+        .stats {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stats h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-item .label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .stat-item .value {
+            color: #333;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        .empty-message i {
+            font-size: 3em;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎁 경품 추첨 시스템</h1>
+            <p>경품을 관리하고 재미있게 추첨하세요!</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="openTab('draw')">🎲 추첨하기</button>
+            <button class="tab" onclick="openTab('manage')">📦 재고관리</button>
+            <button class="tab" onclick="openTab('stats')">📊 통계</button>
+        </div>
+
+        <!-- 추첨 탭 -->
+        <div id="draw" class="tab-content active">
+            <div class="draw-controls">
+                <button class="btn" onclick="drawPrize()">🎲 추첨 시작</button>
+                <button class="btn" onclick="resetCards()">🔄 카드 초기화</button>
+            </div>
+            <div id="cardContainer" class="card-container"></div>
+        </div>
+
+        <!-- 재고관리 탭 -->
+        <div id="manage" class="tab-content">
+            <div class="prize-form">
+                <h2 style="margin-bottom: 20px; color: #667eea;">경품 추가</h2>
+                <div class="form-group">
+                    <label for="prizeName">경품명</label>
+                    <input type="text" id="prizeName" placeholder="예: 아이패드">
+                </div>
+                <div class="form-group">
+                    <label for="prizeStock">재고 수량</label>
+                    <input type="number" id="prizeStock" placeholder="예: 10" min="1">
+                </div>
+                <div class="form-group">
+                    <label for="prizeProbability">당첨 확률 (%)</label>
+                    <input type="number" id="prizeProbability" placeholder="예: 5" min="0.01" max="100" step="0.01">
+                </div>
+                <button class="btn" onclick="addPrize()">경품 추가</button>
+            </div>
+
+            <h2 style="margin-bottom: 20px; color: #667eea;">경품 목록</h2>
+            <div id="prizeList" class="prize-list"></div>
+        </div>
+
+        <!-- 통계 탭 -->
+        <div id="stats" class="tab-content">
+            <div class="stats">
+                <h3>추첨 통계</h3>
+                <div class="stats-grid" id="statsGrid"></div>
+            </div>
+            <div class="stats">
+                <h3>경품별 당첨 현황</h3>
+                <div id="prizeStats"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 데이터 저장소
+        let prizes = JSON.parse(localStorage.getItem('prizes')) || [];
+        let drawHistory = JSON.parse(localStorage.getItem('drawHistory')) || [];
+
+        // 초기 샘플 데이터
+        if (prizes.length === 0) {
+            prizes = [
+                { id: 1, name: '1등상 - 아이패드', stock: 2, probability: 5, originalStock: 2 },
+                { id: 2, name: '2등상 - 에어팟', stock: 5, probability: 10, originalStock: 5 },
+                { id: 3, name: '3등상 - 스타벅스 쿠폰', stock: 20, probability: 30, originalStock: 20 },
+                { id: 4, name: '꽝', stock: 100, probability: 55, originalStock: 100 }
+            ];
+            savePrizes();
+        }
+
+        // 탭 전환
+        function openTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'draw') {
+                initCards();
+            } else if (tabName === 'manage') {
+                displayPrizes();
+            } else if (tabName === 'stats') {
+                displayStats();
+            }
+        }
+
+        // 경품 추가
+        function addPrize() {
+            const name = document.getElementById('prizeName').value.trim();
+            const stock = parseInt(document.getElementById('prizeStock').value);
+            const probability = parseFloat(document.getElementById('prizeProbability').value);
+
+            if (!name || !stock || !probability) {
+                alert('모든 필드를 입력해주세요!');
+                return;
+            }
+
+            const totalProb = prizes.reduce((sum, p) => sum + p.probability, 0);
+            if (totalProb + probability > 100) {
+                alert(`확률의 총합이 100%를 초과합니다! (현재: ${totalProb}%, 추가하려는: ${probability}%)`);
+                return;
+            }
+
+            const newPrize = {
+                id: Date.now(),
+                name: name,
+                stock: stock,
+                probability: probability,
+                originalStock: stock
+            };
+
+            prizes.push(newPrize);
+            savePrizes();
+            displayPrizes();
+
+            // 입력 필드 초기화
+            document.getElementById('prizeName').value = '';
+            document.getElementById('prizeStock').value = '';
+            document.getElementById('prizeProbability').value = '';
+
+            alert('경품이 추가되었습니다!');
+        }
+
+        // 경품 삭제
+        function deletePrize(id) {
+            if (confirm('정말 삭제하시겠습니까?')) {
+                prizes = prizes.filter(p => p.id !== id);
+                savePrizes();
+                displayPrizes();
+            }
+        }
+
+        // 경품 목록 표시
+        function displayPrizes() {
+            const container = document.getElementById('prizeList');
+            
+            if (prizes.length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 경품이 없습니다.<br>경품을 추가해주세요!</div>';
+                return;
+            }
+
+            container.innerHTML = prizes.map(prize => `
+                <div class="prize-item">
+                    <h3>${prize.name}</h3>
